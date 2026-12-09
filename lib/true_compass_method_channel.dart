@@ -36,6 +36,7 @@ class MethodChannelTrueCompass extends TrueCompassPlatform {
     ).receiveBroadcastStream(<String, Object?>{
       'intervalMicros': config.interval.inMicroseconds,
       'compensateScreenOrientation': config.compensateScreenOrientation,
+      'androidSensor': config.androidSensor.name,
     }).map((event) => Map<String, Object?>.from(event as Map));
   }
 

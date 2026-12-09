@@ -136,6 +136,16 @@ TrueCompass(
 );
 ```
 
+### Low-power sensor (Android)
+
+```dart
+TrueCompass(
+  options: const CompassOptions(androidSensor: AndroidCompassSensor.lowPower),
+);
+```
+
+`AndroidCompassSensor.lowPower` uses `TYPE_GEOMAGNETIC_ROTATION_VECTOR` (accelerometer and magnetometer, no gyroscope). It draws less power than the default `fused` sensor, but the heading is noisier, follows turns more slowly and is more sensitive to nearby metal and magnets. If the device lacks it, the plugin falls back to the fused sensor and then to the raw sensors. iOS (Core Location) and web (DeviceOrientation) pick their own sensors and ignore this option.
+
 ### Declination without a stream
 
 ```dart
@@ -180,6 +190,7 @@ CompassView(
 | `smoothing` | low-pass, alpha 0.25 | `CompassSmoothing.none()`, `.lowPass(alpha:)`, `.circularAverage(window:)`. |
 | `compensateScreenOrientation` | `true` | Heading follows the screen in landscape. |
 | `location` | `null` | `CompassLocation(latitude, longitude, altitudeMeters)` for true north. |
+| `androidSensor` | `fused` | `AndroidCompassSensor.fused` or `.lowPower` (less power, noisier). Android only; ignored on iOS and web. |
 
 ### `CompassHeading`
 

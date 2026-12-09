@@ -1,6 +1,7 @@
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'src/models.dart';
+import 'src/options.dart';
 import 'true_compass_method_channel.dart';
 
 /// Sensor settings handed to the native side.
@@ -9,6 +10,7 @@ class RawSensorConfig {
   const RawSensorConfig({
     required this.interval,
     required this.compensateScreenOrientation,
+    this.androidSensor = AndroidCompassSensor.fused,
   });
 
   /// Requested sample interval.
@@ -16,6 +18,9 @@ class RawSensorConfig {
 
   /// Whether the native side should follow screen rotation (iOS).
   final bool compensateScreenOrientation;
+
+  /// Which sensor Android should use. Ignored elsewhere.
+  final AndroidCompassSensor androidSensor;
 }
 
 /// The interface platform implementations must extend.

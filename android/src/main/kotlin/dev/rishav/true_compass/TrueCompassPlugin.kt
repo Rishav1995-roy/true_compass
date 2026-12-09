@@ -54,6 +54,7 @@ class TrueCompassPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventC
     private fun hasSensor(): Boolean {
         val sm = sensorManager ?: return false
         if (sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) != null) return true
+        if (sm.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR) != null) return true
         return sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD) != null &&
             sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null
     }
@@ -69,8 +70,18 @@ class TrueCompassPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventC
         // Ask the sensor hub for the requested rate; Dart throttles the rest.
         val delay = if (micros <= 0) SensorManager.SENSOR_DELAY_FASTEST else micros.coerceAtLeast(5_000)
 
-        val rotation = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
-        val l = if (rotation != null) rotationListener() else fallbackListener()
+        // Missing or unknown value means "fused" (the original behaviour).
+        val lowPower = (arguments as? Map<*, *>)?.get("androidSensor") == "lowPower"
+        // Chain: requested sensor -> rotation vector -> accelerometer + magnetometer.
+        var rotation: Sensor? = null
+        var trustAccuracy = true
+        if (lowPower) {
+            rotation = sm.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR)
+            // The geomagnetic rotation vector does not document values[4], so do not trust it.
+            if (rotation != null) trustAccuracy = false
+        }
+        if (rotation == null) rotation = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+        val l = if (rotation != null) rotationListener(trustAccuracy) else fallbackListener()
         listener = l
         if (rotation != null) {
             sm.registerListener(l, rotation, delay)
@@ -117,12 +128,12 @@ class TrueCompassPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventC
         )
     }
 
-    private fun rotationListener() = object : SensorEventListener {
+    private fun rotationListener(trustAccuracy: Boolean) = object : SensorEventListener {
         private val matrix = FloatArray(9)
         override fun onSensorChanged(event: SensorEvent) {
             SensorManager.getRotationMatrixFromVector(matrix, event.values)
             // values[4] is the estimated heading accuracy in radians (-1 = unknown).
-            val error = if (event.values.size >= 5) event.values[4] else null
+            val error = if (trustAccuracy && event.values.size >= 5) event.values[4] else null
             emit(matrixEvent(matrix, error))
         }
 

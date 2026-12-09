@@ -34,6 +34,23 @@ class CompassLocation {
   int get hashCode => Object.hash(latitude, longitude, altitudeMeters);
 }
 
+/// Which Android sensor feeds the compass.
+///
+/// Only Android uses this. iOS (Core Location) and web (DeviceOrientation)
+/// choose their own sensors and ignore it.
+enum AndroidCompassSensor {
+  /// `TYPE_ROTATION_VECTOR`: accelerometer, magnetometer and gyroscope fused.
+  /// The most accurate and the quickest to follow turns, but it uses the most
+  /// power. This is the default.
+  fused,
+
+  /// `TYPE_GEOMAGNETIC_ROTATION_VECTOR`: accelerometer and magnetometer only,
+  /// no gyroscope. Uses less power, but the heading is noisier, follows turns
+  /// more slowly and is more sensitive to nearby metal and magnets. Falls back
+  /// to [fused] (and then to the raw sensors) when the device lacks it.
+  lowPower,
+}
+
 /// Configuration of a `TrueCompass` stream.
 class CompassOptions {
   /// Creates options.
@@ -42,6 +59,7 @@ class CompassOptions {
     this.smoothing = const CompassSmoothing.lowPass(alpha: 0.25),
     this.compensateScreenOrientation = true,
     this.location,
+    this.androidSensor = AndroidCompassSensor.fused,
   });
 
   /// Minimum time between emitted headings. Defaults to 50 ms (20 Hz).
@@ -60,12 +78,17 @@ class CompassOptions {
   /// set later with `TrueCompass.setLocation`.
   final CompassLocation? location;
 
+  /// Which sensor Android uses. Defaults to [AndroidCompassSensor.fused].
+  /// Ignored on iOS and web.
+  final AndroidCompassSensor androidSensor;
+
   /// Copy with changes.
   CompassOptions copyWith({
     Duration? updateInterval,
     CompassSmoothing? smoothing,
     bool? compensateScreenOrientation,
     CompassLocation? location,
+    AndroidCompassSensor? androidSensor,
   }) =>
       CompassOptions(
         updateInterval: updateInterval ?? this.updateInterval,
@@ -73,5 +96,6 @@ class CompassOptions {
         compensateScreenOrientation:
             compensateScreenOrientation ?? this.compensateScreenOrientation,
         location: location ?? this.location,
+        androidSensor: androidSensor ?? this.androidSensor,
       );
 }

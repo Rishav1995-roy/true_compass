@@ -104,6 +104,7 @@ class TrueCompass {
           RawSensorConfig(
             interval: _options.updateInterval,
             compensateScreenOrientation: _options.compensateScreenOrientation,
+            androidSensor: _options.androidSensor,
           ),
         )
         .listen(_onEvent, onError: _onError);

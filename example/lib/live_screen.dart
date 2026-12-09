@@ -31,6 +31,7 @@ class _LiveScreenState extends State<LiveScreen> {
   bool _useLocation = true;
   bool _trueNorth = true;
   bool _compensate = true;
+  bool _lowPower = false;
   late bool _simulate = widget.forceSimulated;
   double _intervalMs = 50;
   String _smoothing = 'low-pass';
@@ -79,6 +80,9 @@ class _LiveScreenState extends State<LiveScreen> {
           smoothing: _smoothingStrategy,
           compensateScreenOrientation: _compensate,
           location: _useLocation ? _city.location : null,
+          androidSensor: _lowPower
+              ? AndroidCompassSensor.lowPower
+              : AndroidCompassSensor.fused,
         ),
       );
       _compass = compass;
@@ -217,6 +221,15 @@ class _LiveScreenState extends State<LiveScreen> {
           value: _compensate,
           onChanged: (v) {
             _compensate = v;
+            _restart();
+          },
+        ),
+        SwitchListTile(
+          title: const Text('Low power sensor (Android only)'),
+          subtitle: const Text('No gyroscope: less power, noisier heading'),
+          value: _lowPower,
+          onChanged: (v) {
+            _lowPower = v;
             _restart();
           },
         ),
