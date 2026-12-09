@@ -459,6 +459,21 @@ void main() {
       await s2.cancel();
     });
 
+    test('androidSensor option reaches the platform config', () async {
+      final platform = FakePlatform();
+      final low = TrueCompass(
+        platform: platform,
+        options: const CompassOptions(
+          androidSensor: AndroidCompassSensor.lowPower,
+        ),
+      );
+      final sub = low.headings.listen((_) {});
+      await pump();
+      expect(platform.lastConfig!.androidSensor, AndroidCompassSensor.lowPower);
+      await sub.cancel();
+      await low.dispose();
+    });
+
     test('iOS Safari webkitCompassHeading follows the screen rotation',
         () async {
       final compass = make();

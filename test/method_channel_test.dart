@@ -60,7 +60,44 @@ void main() {
         )
         .toList();
     expect(events.single['heading'], 12.5);
-    expect(
-        args, {'intervalMicros': 20000, 'compensateScreenOrientation': false});
+    expect(args, {
+      'intervalMicros': 20000,
+      'compensateScreenOrientation': false,
+      'androidSensor': 'fused',
+    });
+  });
+
+  for (final sensor in AndroidCompassSensor.values) {
+    test('rawEvents passes androidSensor ${sensor.name}', () async {
+      Object? args;
+      messenger.setMockStreamHandler(
+        platform.eventChannel,
+        MockStreamHandler.inline(
+          onListen: (arguments, sink) {
+            args = arguments;
+            sink.endOfStream();
+          },
+        ),
+      );
+      await platform
+          .rawEvents(
+            RawSensorConfig(
+              interval: const Duration(milliseconds: 20),
+              compensateScreenOrientation: true,
+              androidSensor: sensor,
+            ),
+          )
+          .toList();
+      expect((args as Map)['androidSensor'], sensor.name);
+    });
+  }
+
+  test('options default to fused and copyWith changes the sensor', () {
+    const options = CompassOptions();
+    expect(options.androidSensor, AndroidCompassSensor.fused);
+    final low = options.copyWith(androidSensor: AndroidCompassSensor.lowPower);
+    expect(low.androidSensor, AndroidCompassSensor.lowPower);
+    expect(low.copyWith().androidSensor, AndroidCompassSensor.lowPower);
+    expect(low.updateInterval, options.updateInterval);
   });
 }
