@@ -75,6 +75,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
@@ -82,11 +83,13 @@ jobs:
       - working-directory: example
         run: |
           flutter pub get
-          flutter build apk --debug
+          # One retry: Maven Central occasionally answers 429 Too Many Requests.
+          flutter build apk --debug || { sleep 60; flutter build apk --debug; }
 
   build-example-ios:
     name: Build example (iOS, Swift Package Manager)
     runs-on: macos-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
