@@ -1,0 +1,37 @@
+name: iOS
+
+# Kept apart from ci.yml: GitHub sometimes has no macOS arm64 runner free and cancels the job
+# before it starts ("The job was not acquired by Runner of type hosted"). On its own, that no
+# longer turns the CI run red, and ios-retry.yml can rerun it.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Monday 04:00 UTC (09:30 IST): catch breakage from new Flutter/Dart releases.
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-example-ios:
+    name: Build example (iOS, Swift Package Manager)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          cache: true
+      - working-directory: example
+        run: |
+          flutter pub get
+          flutter build ios --debug --no-codesign
